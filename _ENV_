@@ -1,0 +1,18 @@
+export PIMORONI_PICO_DIR=/Users/jkorte/Develop/fork/pimoroni-pico
+
+# pico
+#echo "******* MAKE Pico   ********"
+#time make \
+#PICO_SDK_PATH=/Users/jkorte/Develop/fork/micropython/lib/pico-sdk \
+#MICROPY_BOARD_DIR=$PIMORONI_PICO_DIR/micropython/board \
+#USER_C_MODULES=$PIMORONI_PICO_DIR/micropython/modules/micropython-pico.cmake \
+#BOARD=RPI_PICO \
+
+# pico w
+echo "******* MAKE Pico W ********"
+make \
+PICO_SDK_PATH=/Users/jkorte/Develop/fork/micropython/lib/pico-sdk \
+MICROPY_BOARD_DIR=$PIMORONI_PICO_DIR/micropython/board \
+USER_C_MODULES=$PIMORONI_PICO_DIR/micropython/modules/micropython-picow.cmake \
+BOARD=RPI_PICO_W \
+

@@ -155,12 +155,17 @@ void Hub75::start(irq_handler_t handler) {
 
         data_prog_offs = pio_add_program(pio, &hub75_data_rgb888_program);
         if (inverted_stb) {
-            row_prog_offs = pio_add_program(pio, &hub75_row_inverted_program);
+            row_prog_offs = pio_add_program(pio, &hub75_row_shift_program); // jk modified
         } else {
             row_prog_offs = pio_add_program(pio, &hub75_row_program);
         }
         hub75_data_rgb888_program_init(pio, sm_data, data_prog_offs, DATA_BASE_PIN, pin_clk);
-        hub75_row_program_init(pio, sm_row, row_prog_offs, ROWSEL_BASE_PIN, ROWSEL_N_PINS, pin_stb, latch_cycles);
+
+        if (inverted_stb) {
+            hub75_row_shift_program_init(pio, sm_row, row_prog_offs, ROWSEL_BASE_PIN, ROWSEL_N_PINS, pin_stb, latch_cycles);
+        } else {
+            hub75_row_program_init(pio, sm_row, row_prog_offs, ROWSEL_BASE_PIN, ROWSEL_N_PINS, pin_stb, latch_cycles);
+        }
 
         // Prevent flicker in Python caused by the smaller dataset just blasting through the PIO too quickly
         pio_sm_set_clkdiv(pio, sm_data, width <= 32 ? 2.0f : 1.0f);
@@ -213,7 +218,7 @@ void Hub75::stop(irq_handler_t handler) {
         pio_sm_set_enabled(pio, sm_row, false);
         pio_sm_drain_tx_fifo(pio, sm_row);
         if (inverted_stb) {
-            pio_remove_program(pio, &hub75_row_inverted_program, row_prog_offs);
+            pio_remove_program(pio, &hub75_row_shift_program, row_prog_offs); // jk
         } else {
             pio_remove_program(pio, &hub75_row_program, row_prog_offs);
         }
@@ -244,6 +249,8 @@ void Hub75::clear() {
 
 
 void Hub75::dma_complete() {
+    
+    uint8_t abc = 0; // jk value for a/b/c addr line
 
     if(dma_channel_get_irq0_status(dma_channel)) {
         dma_channel_acknowledge_irq0(dma_channel);
@@ -259,8 +266,17 @@ void Hub75::dma_complete() {
         hub75_wait_tx_stall(pio, sm_row);
 
         // Latch row data, pulse output enable for new row.
-        pio_sm_put_blocking(pio, sm_row, row | (brightness << 5 << bit));
-
+        if (inverted_stb) { // jk "shift" mode
+            if (row == 0) {
+                abc = 4; // jk 0b100
+            } else {
+                abc = 0; // jk 0b000
+            }
+            pio_sm_put_blocking(pio, sm_row, abc | (brightness << 5 << bit)); // jk
+        } else {
+            pio_sm_put_blocking(pio, sm_row, row | (brightness << 5 << bit));
+        }
+ 
         row++;
 
         if(row == height / 2) {

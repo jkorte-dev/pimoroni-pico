@@ -1,0 +1,54 @@
+# checkout micropython
+# checkout pimoroni pico 
+# (https://github.com/pimoroni/pimoroni-pico.git)
+# https://github.com/jkorte-dev/pimoroni-pico
+#
+#
+
+# init pico-sdk in micropython lib (or checkout separate) 
+#
+# cd micropython/lib/pico-sdk/
+# git submodule update --init
+#
+
+# install picotool (linux)
+# sudo apt -y install build-essential pkg-config libusb-1.0-0-dev cmake
+#
+# cd ~/develop/builds/
+# git clone https://github.com/raspberrypi/picotool
+# export PICO_SDK_PATH=~/develop/micropython/lib/pico-sdk
+# cd picotool/
+# cmake .
+# make -j 4
+# sudo cp ./udev/60-picotool.rules /etc/udev/rules.d/
+# sudo udevadm control --reload-rules && sudo udevadm trigger
+
+# install picotool (MacOS)
+# sudo brew install picotool
+
+# 
+# study https://github.com/pimoroni/pimoroni-pico/blob/main/ci/micropython.sh
+#
+# export PIMORONI_PICO_DIR=/home/jkorte/develop/pimoroni-pico
+export PIMORONI_PICO_DIR=/Users/jkorte/Develop/fork/pimoroni-pico
+
+
+# init only once
+#cd $PIMORONI_PICO_DIR
+#git submodule update --init
+#cd -
+
+# in directory micropython/ports/rp2
+
+# make submodules
+#make \
+#MICROPY_BOARD_DIR=$PIMORONI_PICO_DIR/micropython/board \
+#USER_C_MODULES=$PIMORONI_PICO_DIR/micropython/modules/micropython-picow.cmake \
+#BOARD=RPI_PICO_W \
+#submodules
+
+# build firmware pico 2w
+#make \
+#MICROPY_BOARD_DIR=$PIMORONI_PICO_DIR/micropython/board \
+#USER_C_MODULES=$PIMORONI_PICO_DIR/micropython/modules/micropython-picow.cmake \
+#BOARD=RPI_PICO_W \
