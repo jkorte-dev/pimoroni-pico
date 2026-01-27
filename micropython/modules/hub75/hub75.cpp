@@ -12,6 +12,12 @@ extern "C" {
 #include "hub75.h"
 #include "py/builtin.h"
 #include "py/mpthread.h"
+
+#include "py/runtime.h"
+#include "py/binary.h"
+#include "py/objstr.h"
+#include "py/objarray.h"
+
 #include "micropython/modules/pimoroni_i2c/pimoroni_i2c.h"
 
 typedef struct _ModPicoGraphics_obj_t {
@@ -139,6 +145,70 @@ mp_obj_t Hub75_update(mp_obj_t self_in, mp_obj_t graphics_in) {
 
     self->hub75->update(picographics->graphics);
 
+    return mp_const_none;
+}
+
+
+void convert_buffer(int num_values, uint8_t* rgb565_values, uint8_t* rgb888_values) {
+    // Convert each RGB565 value to RGB888
+    for (int i = 0; i < num_values; i++) {
+        // Combine two bytes into a 16-bit value (little-endian)
+        uint16_t rgb565 = (rgb565_values[i * 2 + 1] << 8) | rgb565_values[i * 2];
+        // Store in output array (RGB triplets) order is bgr !
+        rgb888_values[i * 4 + 2] = ((((rgb565 >> 11) & 0x1F) * 527) + 23) >> 6;
+        rgb888_values[i * 4 + 1] = ((((rgb565 >> 5) & 0x3F) * 259) + 33) >> 6;
+        rgb888_values[i * 4    ] = (((rgb565 & 0x1F) * 527) + 23) >> 6;
+        rgb888_values[i * 4 + 3] = 0; // aligned as 4 bytes!
+   }
+}
+
+mp_obj_t Hub75_blitb(mp_obj_t self_in, mp_obj_t object_in) {
+    _Hub75_obj_t *self = MP_OBJ_TO_PTR2(self_in, _Hub75_obj_t);
+    mp_buffer_info_t bufinfo;
+    mp_get_buffer_raise(object_in, &bufinfo, MP_BUFFER_RW);
+    //if (mp_obj_is_type(value, &mp_type_bytes)) {
+    if (bufinfo.typecode != BYTEARRAY_TYPECODE) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected a bytearray"));
+    }
+
+    int num_values = bufinfo.len / 2;  // 2 bytes per value
+    
+    // Output RGB888 array
+    uint8_t rgb888_values[num_values * 4];
+    
+    convert_buffer(num_values, /*rgb565_values*/ (uint8_t *) bufinfo.buf, rgb888_values);
+    void * data = rgb888_values;
+
+    uint width = self->hub75->width;
+    uint height = self->hub75->height;
+    size_t buf_size = width * height * 4; // 4! bytes rgb888 buffer
+    if ((bufinfo.len / 2) * 4 < buf_size) {
+        mp_raise_ValueError(MP_ERROR_TEXT("bytearray too small")); // jk 
+    }
+    self->hub75->copy_to_back_buffer(data, buf_size, 0, 0, width, height); // data , size, xstart, ystart, int g_width, int g_height
+  
+    return mp_const_none;
+}
+
+mp_obj_t Hub75_blit(mp_obj_t self_in, mp_obj_t object_in) {
+    _Hub75_obj_t *self = MP_OBJ_TO_PTR2(self_in, _Hub75_obj_t);
+    mp_buffer_info_t bufinfo;
+    mp_get_buffer_raise(object_in, &bufinfo, MP_BUFFER_RW);
+    //if (mp_obj_is_type(value, &mp_type_bytes)) {
+    if (bufinfo.typecode != BYTEARRAY_TYPECODE) {
+        mp_raise_ValueError(MP_ERROR_TEXT("expected a bytearray"));
+    }
+
+    //uint8_t *data = bufinfo.buf; // 
+
+    uint width = self->hub75->width;
+    uint height = self->hub75->height;
+    size_t buf_size = width * height * 3; // 3 actually 4! bytes rgb888 buffer
+    if (bufinfo.len < buf_size) {
+        mp_raise_ValueError(MP_ERROR_TEXT("bytearray too small")); // jk 
+    }
+    self->hub75->copy_to_back_buffer(bufinfo.buf, buf_size, 0, 0, width, height); // data , size, xstart, ystart, int g_width, int g_height
+  
     return mp_const_none;
 }
 
